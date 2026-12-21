@@ -6475,6 +6475,7 @@ int effects_add(const char *uri, int instance, int activate)
     }
 
     lilv_node_free(plugin_uri);
+    plugin_uri = NULL; // the error path below frees it too
 
     /* create ring buffer for events from socket/commandline */
     if (control_in_size != 0)
