@@ -36,6 +36,9 @@
 #include <math.h>
 #include <pthread.h>
 #include <sys/stat.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 
 #ifdef _WIN32
 #include <direct.h>
@@ -4917,6 +4920,11 @@ static void ExternalControllerWriteFunction(LV2UI_Controller controller,
 
 int effects_init(void* client)
 {
+#ifdef __GLIBC__
+    // plugin helper threads get a memory pool each, and malloc_trim() can not empty those completely: keep them few
+    mallopt(M_ARENA_MAX, 2);
+#endif
+
     /* This global client is for connections / disconnections and midi-learn */
     if (client != NULL)
     {
@@ -7132,6 +7140,12 @@ int effects_remove(int effect_id)
         if (InstanceExist(j))
             effects_remove_inner_loop(j);
     }
+
+#ifdef __GLIBC__
+    // glibc keeps freed memory for reuse, give it back to the system when a pedalboard is unloaded
+    if (effect_id == REMOVE_ALL)
+        malloc_trim(0);
+#endif
 
     // clear param_set cache
     effects_set_parameter(-1, NULL, 0.f);
